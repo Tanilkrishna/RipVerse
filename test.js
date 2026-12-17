@@ -36,6 +36,44 @@ async function test() {
     await fresh("stars", { id: pack.last[0] });
   }
   console.log("All nine series and 125 source images passed");
+  const milestones = require("./public/relics");
+  assert.equal(
+    milestones({ cards: { 5000: 1, 5001: 2 }, packs: 1 }, volumes).progress[1],
+    1,
+  );
+  const all = milestones(
+    {
+      packs: 1,
+      cards: Object.fromEntries(
+        Array.from({ length: 125 }, (_, i) => [5000 + 4 * i, 1]),
+      ),
+    },
+    volumes,
+  );
+  assert.equal(all.unlocked.length, 12);
+  assert.equal(all.complete.length, 9);
+  assert.equal(
+    milestones({ ...all, packs: 1, cards: {} }, volumes).unlocked.length,
+    12,
+  );
+  const collector = client();
+  await collector("load");
+  await collector("binderReward", { id: 7 }, 400);
+  let account;
+  for (let key = 0; key < 60; key++) {
+    if (key % 7 === 0) await collector("sandbox", { id: 280 });
+    account = await collector("rip", { id: 11, currency: "gems", key });
+    if (account.complete.includes(7)) break;
+  }
+  assert.equal(
+    (await collector("binderReward", { id: 7 })).coins,
+    account.coins + 500,
+  );
+  await collector("binderReward", { id: 7 }, 400);
+  assert((await collector("load")).claimedSets.includes(7));
+  console.log(
+    "Permanent relics, distinct subjects and one-time set rewards passed",
+  );
   const x = client(),
     y = client(),
     pass = { password: "test-key-123" };

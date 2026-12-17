@@ -89,6 +89,7 @@ async function api(op, data = {}) {
   }
 }
 function popup(label, html) {
+  modal.classList.remove("wide");
   modal.style.removeProperty("--glow");
   modal.innerHTML = `<div class=line><h2>${label}</h2>${btn(ic("x"), "modal.close()", "bare")}</div><div id=err role=alert></div>${html}`;
   modal.showModal();
@@ -121,7 +122,7 @@ function cover(i) {
     : [0, 4, 9, 12, "art/m4", "art/m10"][i];
 }
 function foil(i) {
-  return `<div class=foil style="--t:${colors[i]};--img:url('/${cover(i)}.webp')"><small>RipVerse</small><div>${sets[i].replace(" ", "<br>")}</div><small>5 cards</small></div>`;
+  return `<div class="foil wrap-${packEffects(i)}" style="--t:${colors[i]};--img:url('/${cover(i)}.webp')"><small>RipVerse</small><div>${sets[i].replace(" ", "<br>")}</div><small>5 cards</small></div>`;
 }
 function packs() {
   return (
@@ -243,7 +244,7 @@ function card(i, detail = true) {
   const desc = archive
     ? match(i)[1] + " • " + match(i)[2] + " • " + match(i)[0].slice(0, 4)
     : finishes[tier];
-  return `<button class="card premium tier${tier} ${archive ? "score" : ""}" style="--t:${tints[tier]};--img:url('/${image}.webp')" onclick="${detail ? "inspect(" + i + ")" : "this.blur()"}"><small>${rar[tier]} ${d.stars.includes(i) ? "♥" : ""}</small><div><b>${name}</b><span>${desc}</span><small>№ ${String(i + 1).padStart(4, "0")} · ×${d.cards[i] || 0}</small></div></button>`;
+  return `<button class="card premium ${styling(i)} tier${tier} ${archive ? "score" : ""}" style="--t:${tints[tier]};--img:url('/${image}.webp')" onclick="${detail ? "inspect(" + i + ")" : "this.blur()"}"><small>${rar[tier]} ${d.stars.includes(i) ? "♥" : ""}</small><div><b>${name}</b><span>${desc}</span><small>№ ${String(i + 1).padStart(4, "0")} · ×${d.cards[i] || 0}</small></div></button>`;
 }
 function flipCard(i) {
   const el = modal.querySelector(".premium");
@@ -293,7 +294,7 @@ function highlights() {
 function home() {
   return `<section class=hero><div class=tag>${ic("zap")} Volume 01 • New release</div><h1>Shadow<br>Ascension</h1><p>24 guardians • 96 collectible cards</p>${btn("Explore pack " + ic("arrow-right"), "pack(" + firstSet() + ")", "cta")}</section>
 <div class="reward line"><div class=row>${ic("gift")}<div><h3>Daily reward</h3><p>${d.day === d.today ? "Resets at midnight UTC" : "Collect 250 free coins today"}</p></div></div>${d.day === d.today ? "✓ Claimed" : btn("Claim +250", "api('daily')", "cta gold")}</div>
-<div class="line section"><h2>${ic("sparkles")} First edition</h2>${btn("Browse 500 →", "browse()", "bare")}</div><div class="showcase">${[5003, 5179, 5231, 5323, 5371, 5451].map((i) => card(i)).join("")}</div>
+${shelf()}<div class="line section"><h2>${ic("sparkles")} First edition</h2>${btn("Browse 500 →", "browse()", "bare")}</div><div class="showcase">${[5003, 5179, 5231, 5323, 5371, 5451].map((i) => card(i)).join("")}</div>
 ${highlights()}<div class="line section"><h2>${ic("flame")} All packs</h2>${btn("View all " + ic("chevron-right"), "nav(1)", "bare")}</div>${packs()}
 <div class="line section"><h2>Latest pulls</h2>${btn("My vault →", "nav(2)", "bare")}</div><div class=grid>${d.last.map((i) => card(i)).join("")}</div>${d.last.length ? "" : "<p>Open your first pack to see your cards here.</p>"}`;
 }
@@ -301,11 +302,14 @@ function pack(i) {
   popup(
     sets[i],
     foil(i) +
-      `<p>5 cards • 1 guaranteed Rare or better</p><details><summary>View odds</summary><p>First four slots each have 60% Common, 30% Rare, 8% Epic and 2% Legendary. Final slot has 80% Rare, 16% Epic and 4% Legendary. ${i >= firstSet() ? series[i - firstSet()].art.length + " equally likely subjects, each in four finishes." : i < 4 ? "All four characters are equally likely." : "Each of the " + (i === 4 ? 914 : 320) + " matches is equally likely. Scores show " + (i === 4 ? "runs in innings order." : "90 minutes only.")} Duplicates possible.</p></details>${btn("Open pack · ◉ 500", `rip(${i},'coins')`, "cta gold")}${btn("Open with ◆ 40", `rip(${i},'gems')`)}`,
+      `<p>5 cards • 1 guaranteed Rare or better</p>${i >= firstSet() ? btn("View binder · " + series[i - firstSet()].art.length + " subjects", "binder(" + (i - firstSet()) + ",0)", "bare binderLink") : ""}<details><summary>View odds</summary><p>First four slots each have 60% Common, 30% Rare, 8% Epic and 2% Legendary. Final slot has 80% Rare, 16% Epic and 4% Legendary. ${i >= firstSet() ? series[i - firstSet()].art.length + " equally likely subjects, each in four finishes." : i < 4 ? "All four characters are equally likely." : "Each of the " + (i === 4 ? 914 : 320) + " matches is equally likely. Scores show " + (i === 4 ? "runs in innings order." : "90 minutes only.")} Duplicates possible.</p></details>${btn("Open pack · ◉ 500", `rip(${i},'coins')`, "cta gold")}${btn("Open with ◆ 40", `rip(${i},'gems')`)}`,
   );
 }
 async function rip(i, currency) {
+  const before = d;
   if (!(await api("rip", { id: i, currency, key: d.packs }))) return;
+  fresh = d.last.map((id, j) => !before.cards[id] && d.last.indexOf(id) === j);
+  prizes = d.unlocked.filter((id) => !before.unlocked.includes(id));
   popup(
     "Rip your pack",
     foil(i) +
@@ -343,19 +347,33 @@ function reveal(i) {
   popup(
     "Card " + (i + 1) + " / 5",
     card(d.last[i], false) +
+      pullInfo(i) +
       btn(i === 4 ? "Finish" : "Next card", "reveal(" + (i + 1) + ")", "cta") +
       btn("Reveal all", "summary()"),
   );
   modal.style.setProperty("--glow", tints[d.last[i] % 4]);
   $("dialog .card").classList.add("revealed");
+  if (d.last[i] % 4 >= 2) {
+    const sparks = document.createElement("div");
+    sparks.className = "sparks";
+    sparks.innerHTML = Array.from(
+      { length: 24 },
+      (_, k) =>
+        `<i style="--angle:${k * 15}deg;--reach:${105 + (k % 5) * 26}px"></i>`,
+    ).join("");
+    modal.append(sparks);
+  }
   $("dialog .card").onclick = () => reveal(i + 1);
 }
 function summary() {
   popup(
     "Pack collected",
-    "<p>Saved to your vault</p><div class=grid>" +
+    "<p>Saved to your vault · " +
+      fresh.filter(Boolean).length +
+      " new cards</p><div class=grid>" +
       d.last.map((i) => card(i)).join("") +
       "</div>" +
+      awardList() +
       btn("My vault", "nav(2)", "cta") +
       btn("Another pack", "pack(" + collection(d.last[0]) + ")") +
       btn("Share pulls", "share()"),
@@ -374,7 +392,7 @@ async function share() {
   }
 }
 function vault() {
-  return `<div class=line><h2>My Vault</h2><span>${owned().length} / ${ids.length} collected</span></div><progress max=${ids.length} value=${owned().length}></progress><div class="row wrap"><select onchange="group=+this.value;grid()">${["All collections", ...sets].map((s, i) => `<option value=${i - 1} ${group === i - 1 ? "selected" : ""}>${s}</option>`).join("")}</select><select onchange="filter=this.value;grid()">${["Owned", "Duplicates", "Favorites", "Missing", "All", "First edition", ...rar].map((s) => `<option ${s === filter ? "selected" : ""}>${s}</option>`).join("")}</select><input placeholder="Search cards" oninput="term=this.value;grid()"><span>✦ ${d.dust} dust</span></div><div id=cards></div>`;
+  return `<div class="row tools">${btn(ic("book-open") + " Binder", "binder()")}${btn(ic("gem") + " Relics · " + d.unlocked.length + "/12", "gallery()")}</div><div class=line><h2>My Vault</h2><span>${owned().length} / ${ids.length} collected</span></div><progress max=${ids.length} value=${owned().length}></progress><div class="row wrap"><select onchange="group=+this.value;grid()">${["All collections", ...sets].map((s, i) => `<option value=${i - 1} ${group === i - 1 ? "selected" : ""}>${s}</option>`).join("")}</select><select onchange="filter=this.value;grid()">${["Owned", "Duplicates", "Favorites", "Missing", "All", "First edition", ...rar].map((s) => `<option ${s === filter ? "selected" : ""}>${s}</option>`).join("")}</select><input placeholder="Search cards" oninput="term=this.value;grid()"><span>✦ ${d.dust} dust</span></div><div id=cards></div>`;
 }
 function grid(offset = 0) {
   const hits = ids.filter(

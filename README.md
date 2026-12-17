@@ -35,3 +35,9 @@ The default server contains 564 cards including the 64 originals. The optional h
 Contains information from [Cricsheet](https://cricsheet.org/) which is made available under the [ODC Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). Match data is licensed for use under the Open Data Commons Attribution License. The full license text is included in [public/cricsheet-license.txt](public/cricsheet-license.txt). See [Cricsheet licensing](https://cricsheet.org/licensing/). Totals were derived from deliveries and reformatted.
 
 [OpenFootball worldcup.json](https://github.com/openfootball/worldcup.json) dedicates its data to the public domain. We extracted dates, national sides and regulation scores from the 2006–2022 editions. No endorsement is implied.
+
+## Relics and binder
+
+Home and Vault open the 12-piece relic gallery. The first pack earns First Light. Further milestones count unique subjects, so a second finish of the same subject does not advance a set. Discoveries persist when cards are traded away. On the first upgrade, existing accounts receive credit for current holdings and pack count. The server cannot reconstruct every previously traded-away subject. Relics are permanent account rewards with no cash or trade value.
+
+Vault → Binder tracks all nine First Edition sets. Discover every subject in a set to claim a one-time 500-coin reward. Archived match subjects contribute to the global discovery milestone only. Card surfaces and inspection tilt use CSS with illustrated WebP assets.

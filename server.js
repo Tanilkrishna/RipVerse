@@ -27,6 +27,7 @@ const blank = () => ({
   last: [],
   mission: 0,
 });
+const milestones = require("./public/relics");
 const catalog = require("./catalog")();
 const series = require("./public/series");
 catalog.pools.push(...series.map((s) => [s.start, s.art.length]));
@@ -107,6 +108,17 @@ app.post("/api", (req, res) => {
           check(d.day !== today, "Already claimed");
           d.day = today;
           d.coins += 250;
+          break;
+        case "binderReward":
+          d.claimedSets ??= [];
+          check(
+            Number.isInteger(id) &&
+              milestones(d, series).complete.includes(id) &&
+              !d.claimedSets.includes(id),
+            "Set incomplete or reward already claimed",
+          );
+          d.coins += 500;
+          d.claimedSets.push(id);
           break;
         case "mission":
           check(d.packs >= d.mission + 3);
@@ -209,6 +221,7 @@ app.post("/api", (req, res) => {
             d.cards[t.b]--;
             add(other, t.b);
             add(d, t.a);
+            Object.assign(other, milestones(other, series));
             save(t.giver, other);
           }
           q("DELETE FROM offers WHERE id=?").run(id);
@@ -223,6 +236,7 @@ app.post("/api", (req, res) => {
     }
     if (session)
       q("INSERT INTO sessions VALUES(?,?,?)").run(session, n, now + 2592000000);
+    Object.assign(d, milestones(d, series));
     save(n, d);
     if (!["load", "find"].includes(op))
       q("INSERT INTO events VALUES(?,?,?,?)").run(
