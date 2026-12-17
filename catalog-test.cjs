@@ -24,6 +24,22 @@ const server = spawn(process.execPath, ["server.js"], {
     page.setDefaultTimeout(8000);
     await page.goto("http://localhost:34561");
     await page.waitForSelector(".hero");
+    await page.locator(".hero button").click();
+    await page.locator("dialog .gold").click();
+    await page.getByText("Reveal all").click();
+    assert(
+      await page.evaluate(() => d.last.every((i) => i >= 5000 && i < 5096)),
+    );
+    await page.locator("dialog .bare").click();
+    await page.getByText("Browse 500", { exact: false }).click();
+    await page.waitForFunction(() => !busy);
+    assert.match(await page.locator("#cards").innerText(), /of 500/);
+    await page.locator("nav button").first().click();
+    await page.waitForFunction(() => !busy);
+    await page.locator(".moments button").first().click();
+    await page.locator("#turn").click();
+    assert.match(await page.locator("article").innerText(), /penalties/);
+    await page.locator("dialog .bare").click();
     for (const pack of [4, 5]) {
       await page.locator(".tile").nth(pack).click();
       await page.locator("dialog .gold").click();

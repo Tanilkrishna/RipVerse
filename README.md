@@ -14,7 +14,7 @@ Default simulated gem purchases are unlimited. Never use this database for real 
 
 ## Catalog
 
-Four series, each with four original portraits in four rarity treatments. A pack grants five cards with replacement, including a Rare or better final slot. The interface lists the slot odds. All draws and card transfers run in server transactions. Trading is one-for-one. Favoriting and locking apply to all copies of a variant. Dismantling requires an extra unlocked copy. Daily rewards reset at 00:00 UTC.
+Four starter series remain available. First Edition adds nine series with 125 original illustrations and 500 variants across Studio, Silver foil, Prismatic and Solar gold finishes. The Stadium Stories pack is fictional. Historical archive cards share 16 sports illustrations and use score-derived captions with individual stories for three featured matches. Tap an inspected card to flip it. IDs 5000 through 5499 are reserved for First Edition. A pack grants five cards with replacement, including a Rare or better final slot. The interface lists the slot odds. All draws and card transfers run in server transactions. Trading is one-for-one. Favoriting and locking apply to all copies of a variant. Dismantling requires an extra unlocked copy. Daily rewards reset at 00:00 UTC.
 
 ## Verification
 
@@ -24,7 +24,7 @@ The browser suite exercises a 375px viewport and a 1280px viewport. Mobile layou
 
 ## Match archive review
 
-The default server retains the original 64 cards. The optional historical batch adds 914 ODI and 320 football scorecards in four finishes each. They represent match scores, with no athlete portraits, sponsor marks, club badges or franchise art. Original starter characters remain fictional. This batch contains no live feed.
+The default server contains 564 cards including the 64 originals. The optional historical batch adds 914 ODI and 320 football scorecards in four finishes each. They represent match scores, with no athlete portraits, sponsor marks, club badges or franchise art. Original starter characters remain fictional. This batch contains no live feed.
 
 1. Run `npm ci`, then `CATALOG_PREVIEW=1 DB=review.db npm start` to review the included batch. Keep this instance private. It rejects Stripe configuration. The preview DB is tied to the reviewed data digest to protect inventory IDs. Never reuse a review DB for paid transactions.
 2. Inspect Vault → All, filter by ODI Archives or Goal Archives, and check the source records in catalog/pending.json. Each row lists date, first side, second side, two scores, then match ID and gender for cricket or year for football. Cricket totals use innings order, exclude rain-method decisions and penalty adjustments, and end in December 2024. Football scores are regulation time only. Row order determines IDs. The first 914 rows are cricket.

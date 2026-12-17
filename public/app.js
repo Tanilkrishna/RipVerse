@@ -23,7 +23,10 @@ const sets = [
 let matches = [],
   version,
   ids = Array.from({ length: 64 }, (_, i) => i),
-  title = (i) => (i < 64 ? names[i >> 2] : matchLabel(i)) + " · " + rar[i % 4],
+  title = (i) =>
+    (i >= 5000 ? subject(i) : i < 64 ? names[i >> 2] : matchLabel(i)) +
+    " · " +
+    rar[i % 4],
   ic = (x) => '<i data-lucide="' + x + '"></i>',
   btn = (label, act, c = "") =>
     `<button class="${c}" onclick="${act}">${label}</button>`,
@@ -71,6 +74,9 @@ async function api(op, data = {}) {
         sets.push("ODI Archives", "Goal Archives");
         colors.push("#00cda3", "#308eff");
       }
+      ids.push(...Array.from({ length: 500 }, (_, i) => 5000 + i));
+      sets.push(...series.map((v) => v.name));
+      colors.push(...series.map((v) => v.color));
     }
     d = r;
     render();
@@ -83,6 +89,7 @@ async function api(op, data = {}) {
   }
 }
 function popup(label, html) {
+  modal.style.removeProperty("--glow");
   modal.innerHTML = `<div class=line><h2>${label}</h2>${btn(ic("x"), "modal.close()", "bare")}</div><div id=err role=alert></div>${html}`;
   modal.showModal();
   modal.scrollTop = 0;
@@ -98,8 +105,23 @@ function nav(i) {
   scrollTo(0, 0);
   api("load");
 }
+function firstSet() {
+  return sets.length - series.length;
+}
+function volume(i) {
+  return series.findLast((v) => v.start <= i);
+}
+function subject(i) {
+  const v = volume(i);
+  return v.subjects[(i - v.start) >> 2];
+}
+function cover(i) {
+  return i >= firstSet()
+    ? "art/" + series[i - firstSet()].art[0]
+    : [0, 4, 9, 12, "art/m4", "art/m10"][i];
+}
 function foil(i) {
-  return `<div class=foil style="--t:${colors[i]};--img:url('/${[0, 4, 9, 12, 6, 8][i]}.webp')"><small>RipVerse</small><div>${sets[i].replace(" ", "<br>")}</div><small>5 cards</small></div>`;
+  return `<div class=foil style="--t:${colors[i]};--img:url('/${cover(i)}.webp')"><small>RipVerse</small><div>${sets[i].replace(" ", "<br>")}</div><small>5 cards</small></div>`;
 }
 function packs() {
   return (
@@ -107,13 +129,14 @@ function packs() {
     sets
       .map(
         (s, i) =>
-          `<button class=tile style="--t:${colors[i]}" onclick="pack(${i})">${foil(i)}<h3>${s}</h3><span class=coin>◉</span> 500</button>`,
+          `<button class=tile style="order:${i >= firstSet() ? 0 : 1};--t:${colors[i]}" onclick="pack(${i})">${foil(i)}<h3>${s}</h3><span class=coin>◉</span> 500</button>`,
       )
       .join("") +
     "</div>"
   );
 }
 function collection(i) {
+  if (i >= 5000) return firstSet() + series.indexOf(volume(i));
   return i < 64 ? i >> 4 : i < 3720 ? 4 : 5;
 }
 function match(i) {
@@ -135,12 +158,107 @@ function credits() {
     `<p>Contains information from <a href="https://cricsheet.org/">Cricsheet</a> which is made available under the <a href="https://opendatacommons.org/licenses/by/1-0/">Open Data Commons Attribution License 1.0</a>.</p><p>We calculated innings totals from ODI deliveries and selected completed matches through 2024.</p><p>Football scores at 90 minutes come from <a href="https://github.com/openfootball/worldcup.json">OpenFootball</a>, dedicated to the public domain. Extra time and penalties are excluded.</p><p>Original graphics. No affiliation with players, teams or organizers.</p>`,
   );
 }
+function browse() {
+  nav(2);
+  filter = "First edition";
+  render();
+}
+function moment(i) {
+  const [day, a, b, x, y] = match(i),
+    cricket = i < 3720;
+  const special = {
+    "2022-12-18": [
+      "The Final Dance",
+      "Two goals apiece after 90 minutes. Extra time brought another goal for each side before Argentina prevailed on penalties.",
+    ],
+    "2023-11-19": [
+      "A Silent Stadium",
+      "India set a target of 241. Australia reached it with six wickets in hand, ending India’s unbeaten run in the tournament.",
+    ],
+    "2014-07-08": [
+      "Seven Goal Storm",
+      "Germany struck five times before half-time. Brazil scored in the final minute, long after the semi-final had slipped away.",
+    ],
+  }[day];
+  if (special && ["Argentina", "India", "Brazil"].includes(a)) return special;
+  if (cricket)
+    return y > x
+      ? [
+          y > 300 ? "Beyond Three Hundred" : "The Pursuit",
+          a +
+            " set a target of " +
+            (x + 1) +
+            ". " +
+            b +
+            " reached it, finishing on " +
+            y +
+            " runs.",
+        ]
+      : [
+          x - y < 10 ? "On a Knife Edge" : "Hold the Line",
+          b +
+            " needed " +
+            (x + 1) +
+            " to win. " +
+            a +
+            " defended " +
+            x +
+            " by " +
+            (x - y) +
+            " runs.",
+        ];
+  return x === y
+    ? [
+        x ? "Dead Heat" : "Unbroken",
+        a +
+          " and " +
+          b +
+          " were level after 90 minutes with " +
+          x +
+          " goals each.",
+      ]
+    : [
+        Math.abs(x - y) === 1 ? "One Goal Apart" : "Open Floodgates",
+        (x > y ? a : b) +
+          " led by " +
+          Math.abs(x - y) +
+          " at 90 minutes. " +
+          (x + y) +
+          (x + y === 1
+            ? " goal decided regulation time."
+            : " goals lit up the scoreboard."),
+      ];
+}
+const finishes = ["Studio", "Silver foil", "Prismatic", "Solar gold"];
 function card(i, detail = true) {
-  if (i >= 64) {
-    const [date, a, b, x, y] = match(i);
-    return `<button class="card score" style="--t:${tints[i % 4]};--h:${((i >> 2) * 137) % 360}" onclick="${detail ? "inspect(" + i + ")" : "this.blur()"}"><small>${rar[i % 4]} ${d.stars.includes(i) ? "♥" : ""}</small><strong>${x}–${y}</strong><div>${a}<br>${b}<br><small>${date.slice(0, 4)} · ×${d.cards[i] || 0}</small></div></button>`;
-  }
-  return `<button class=card style="--t:${tints[i % 4]};--img:url('/${i >> 2}.webp')" onclick="${detail ? "inspect(" + i + ")" : "this.blur()"}"><small>${rar[i % 4]} ${d.stars.includes(i) ? "♥" : ""}</small><div>${names[i >> 2]}<br><small>★ ${70 + (i % 4) * 8 + ((i >> 2) % 4)} · ×${d.cards[i] || 0}</small></div></button>`;
+  const v = volume(i),
+    archive = i >= 64 && !v,
+    tier = i % 4;
+  const image = v
+    ? "art/" + v.art[(i - v.start) >> 2]
+    : archive
+      ? "art/m" + ((i < 3720 ? 0 : 8) + (((i >> 2) * 5 + tier * 3) % 8))
+      : i >> 2;
+  const name = v ? subject(i) : archive ? moment(i)[0] : names[i >> 2];
+  const desc = archive
+    ? match(i)[1] + " • " + match(i)[2] + " • " + match(i)[0].slice(0, 4)
+    : finishes[tier];
+  return `<button class="card premium tier${tier} ${archive ? "score" : ""}" style="--t:${tints[tier]};--img:url('/${image}.webp')" onclick="${detail ? "inspect(" + i + ")" : "this.blur()"}"><small>${rar[tier]} ${d.stars.includes(i) ? "♥" : ""}</small><div><b>${name}</b><span>${desc}</span><small>№ ${String(i + 1).padStart(4, "0")} · ×${d.cards[i] || 0}</small></div></button>`;
+}
+function flipCard(i) {
+  const el = modal.querySelector(".premium");
+  const v = volume(i),
+    story = v
+      ? v.lore
+      : i >= 64
+        ? moment(i)[1]
+        : "An original member of the founding RipVerse collection.";
+  const back = el.classList.toggle("reverse");
+  if (back) {
+    el.dataset.front = el.innerHTML;
+    el.innerHTML = `<small>RIPVERSE • ${finishes[i % 4]}</small><article><h3>${v ? subject(i) : i >= 64 ? moment(i)[0] : names[i >> 2]}</h3><p>${story}</p>${!v && i >= 64 ? matchLabel(i) : sets[collection(i)]}</article><small>№ ${i + 1}</small>`;
+  } else el.innerHTML = el.dataset.front;
+  $("#turn").textContent = back ? "Show artwork" : "Flip for story";
 }
 const owned = () => ids.filter((i) => d.cards[i]);
 function render() {
@@ -165,17 +283,25 @@ function render() {
   }
   icons();
 }
+function highlights() {
+  if (!matches.length) return "";
+  const picks = ["2022-12-18", "2023-11-19", "2014-07-08"]
+    .map((day) => matches.findIndex((row) => row[0] === day))
+    .filter((n) => n >= 0);
+  return `<div class="line section"><h2>${ic("trophy")} Iconic moments</h2></div><div class="moments">${picks.map((n) => card(67 + n * 4)).join("")}</div>`;
+}
 function home() {
-  return `<section class=hero><div class=tag>${ic("zap")} Featured series</div><h1>Shadow<br>Realm</h1><p>New anime collection • 5 cards per pack</p>${btn("Explore pack " + ic("arrow-right"), "pack(0)", "cta")}</section>
+  return `<section class=hero><div class=tag>${ic("zap")} Volume 01 • New release</div><h1>Shadow<br>Ascension</h1><p>24 guardians • 96 collectible cards</p>${btn("Explore pack " + ic("arrow-right"), "pack(" + firstSet() + ")", "cta")}</section>
 <div class="reward line"><div class=row>${ic("gift")}<div><h3>Daily reward</h3><p>${d.day === d.today ? "Resets at midnight UTC" : "Collect 250 free coins today"}</p></div></div>${d.day === d.today ? "✓ Claimed" : btn("Claim +250", "api('daily')", "cta gold")}</div>
-<div class="line section"><h2>${ic("flame")} Trending packs</h2>${btn("View all " + ic("chevron-right"), "nav(1)", "bare")}</div>${packs()}
+<div class="line section"><h2>${ic("sparkles")} First edition</h2>${btn("Browse 500 →", "browse()", "bare")}</div><div class="showcase">${[5003, 5179, 5231, 5323, 5371, 5451].map((i) => card(i)).join("")}</div>
+${highlights()}<div class="line section"><h2>${ic("flame")} All packs</h2>${btn("View all " + ic("chevron-right"), "nav(1)", "bare")}</div>${packs()}
 <div class="line section"><h2>Latest pulls</h2>${btn("My vault →", "nav(2)", "bare")}</div><div class=grid>${d.last.map((i) => card(i)).join("")}</div>${d.last.length ? "" : "<p>Open your first pack to see your cards here.</p>"}`;
 }
 function pack(i) {
   popup(
     sets[i],
     foil(i) +
-      `<p>5 cards • 1 guaranteed Rare or better</p><details><summary>View odds</summary><p>First four slots each have 60% Common, 30% Rare, 8% Epic and 2% Legendary. Final slot has 80% Rare, 16% Epic and 4% Legendary. ${i < 4 ? "All four characters are equally likely." : "Each of the " + (i === 4 ? 914 : 320) + " matches is equally likely. Scores show " + (i === 4 ? "runs in innings order." : "90 minutes only.")} Duplicates possible.</p></details>${btn("Open pack · ◉ 500", `rip(${i},'coins')`, "cta gold")}${btn("Open with ◆ 40", `rip(${i},'gems')`)}`,
+      `<p>5 cards • 1 guaranteed Rare or better</p><details><summary>View odds</summary><p>First four slots each have 60% Common, 30% Rare, 8% Epic and 2% Legendary. Final slot has 80% Rare, 16% Epic and 4% Legendary. ${i >= firstSet() ? series[i - firstSet()].art.length + " equally likely subjects, each in four finishes." : i < 4 ? "All four characters are equally likely." : "Each of the " + (i === 4 ? 914 : 320) + " matches is equally likely. Scores show " + (i === 4 ? "runs in innings order." : "90 minutes only.")} Duplicates possible.</p></details>${btn("Open pack · ◉ 500", `rip(${i},'coins')`, "cta gold")}${btn("Open with ◆ 40", `rip(${i},'gems')`)}`,
   );
 }
 async function rip(i, currency) {
@@ -200,6 +326,12 @@ function tear() {
   const top = f.cloneNode(true);
   top.classList.add("strip");
   f.append(top);
+  for (let i = 0; i < 5; i++) {
+    const shard = document.createElement("i");
+    shard.className = "burst";
+    shard.style.setProperty("--n", i - 2);
+    f.append(shard);
+  }
   f.classList.add("tear");
   setTimeout(() => {
     if (modal.open && f.isConnected) reveal(0);
@@ -214,6 +346,8 @@ function reveal(i) {
       btn(i === 4 ? "Finish" : "Next card", "reveal(" + (i + 1) + ")", "cta") +
       btn("Reveal all", "summary()"),
   );
+  modal.style.setProperty("--glow", tints[d.last[i] % 4]);
+  $("dialog .card").classList.add("revealed");
   $("dialog .card").onclick = () => reveal(i + 1);
 }
 function summary() {
@@ -240,14 +374,17 @@ async function share() {
   }
 }
 function vault() {
-  return `<div class=line><h2>My Vault</h2><span>${owned().length} / ${ids.length} collected</span></div><progress max=${ids.length} value=${owned().length}></progress><div class="row wrap"><select onchange="group=+this.value;grid()">${["All collections", ...sets].map((s, i) => `<option value=${i - 1} ${group === i - 1 ? "selected" : ""}>${s}</option>`).join("")}</select><select onchange="filter=this.value;grid()">${["Owned", "Duplicates", "Favorites", "Missing", "All", ...rar].map((s) => `<option ${s === filter ? "selected" : ""}>${s}</option>`).join("")}</select><input placeholder="Search cards" oninput="term=this.value;grid()"><span>✦ ${d.dust} dust</span></div><div id=cards></div>`;
+  return `<div class=line><h2>My Vault</h2><span>${owned().length} / ${ids.length} collected</span></div><progress max=${ids.length} value=${owned().length}></progress><div class="row wrap"><select onchange="group=+this.value;grid()">${["All collections", ...sets].map((s, i) => `<option value=${i - 1} ${group === i - 1 ? "selected" : ""}>${s}</option>`).join("")}</select><select onchange="filter=this.value;grid()">${["Owned", "Duplicates", "Favorites", "Missing", "All", "First edition", ...rar].map((s) => `<option ${s === filter ? "selected" : ""}>${s}</option>`).join("")}</select><input placeholder="Search cards" oninput="term=this.value;grid()"><span>✦ ${d.dust} dust</span></div><div id=cards></div>`;
 }
 function grid(offset = 0) {
   const hits = ids.filter(
     (i) =>
       (group < 0 || collection(i) === group) &&
-      title(i).toLowerCase().includes(term.toLowerCase()) &&
+      (title(i) + (i >= 64 && i < 5000 ? moment(i)[0] : ""))
+        .toLowerCase()
+        .includes(term.toLowerCase()) &&
       (filter === "All" ||
+        (filter === "First edition" && i >= 5000) ||
         (filter === "Missing"
           ? !d.cards[i]
           : d.cards[i] &&
@@ -276,7 +413,8 @@ function inspect(i) {
   popup(
     sets[collection(i)],
     card(i, false) +
-      (i >= 64
+      `<button id="turn" onclick="flipCard(${i})">Flip for story</button>` +
+      (i >= 64 && i < 5000
         ? `<p>${i < 3720 ? "ODI · innings totals · Cricsheet #" + match(i)[5] : "Football · 90 minutes · OpenFootball"}</p>`
         : "") +
       `<p>#${i + 1} · ${title(i)} · ${d.dust} dust</p>` +
@@ -300,6 +438,7 @@ function inspect(i) {
         : "") +
       action("Craft for " + 25 * 4 ** (i % 4) + " dust", "craft"),
   );
+  modal.querySelector(".card").onclick = () => flipCard(i);
 }
 async function change(op, id) {
   if (

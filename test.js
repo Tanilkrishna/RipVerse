@@ -19,7 +19,23 @@ function client() {
   };
 }
 async function test() {
-  await new Promise((r) => setTimeout(r, 800));
+  await new Promise((r) => setTimeout(r, 1800));
+  const volumes = require("./public/series");
+  const art = volumes.flatMap((v) => v.art);
+  assert.equal(new Set(art).size, 125);
+  for (const code of art)
+    assert(require("fs").existsSync("public/art/" + code + ".webp"));
+  for (const [i, v] of volumes.entries()) {
+    const fresh = client();
+    await fresh("load");
+    const pack = await fresh("rip", { id: i + 4, currency: "coins", key: 0 });
+    assert(
+      pack.last.every((x) => x >= v.start && x < v.start + v.art.length * 4),
+    );
+    assert(pack.last[4] % 4);
+    await fresh("stars", { id: pack.last[0] });
+  }
+  console.log("All nine series and 125 source images passed");
   const x = client(),
     y = client(),
     pass = { password: "test-key-123" };

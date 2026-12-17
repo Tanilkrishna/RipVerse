@@ -28,6 +28,8 @@ const blank = () => ({
   mission: 0,
 });
 const catalog = require("./catalog")();
+const series = require("./public/series");
+catalog.pools.push(...series.map((s) => [s.start, s.art.length]));
 if (catalog.preview && process.env.STRIPE_SECRET_KEY)
   throw Error("Catalog preview requires simulated payments");
 db.exec("CREATE TABLE IF NOT EXISTS catalog_version(version TEXT PRIMARY KEY)");
@@ -89,7 +91,10 @@ app.post("/api", (req, res) => {
       n = name;
     } else {
       check(row, "Session expired. Reload to sign in.");
-      const valid = (x) => Number.isInteger(x) && x >= 0 && x < catalog.count;
+      const valid = (x) =>
+        Number.isInteger(x) &&
+        x >= 0 &&
+        (x < catalog.count || (x >= 5000 && x < 5500));
       const free = (data, i) => data.cards[i] > 0 && !data.locked.includes(i);
       const add = (data, i) => (data.cards[i] = (data.cards[i] || 0) + 1);
       switch (op) {

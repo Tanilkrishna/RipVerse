@@ -90,7 +90,7 @@ const server = spawn(process.execPath, ["server.js"], {
     const select = async (i, s) =>
       p.locator("main select").nth(i).selectOption({ label: s });
     await select(1, "All");
-    assert.equal(await p.locator("main .card").count(), 64);
+    assert.equal(await p.locator("main .card").count(), 72);
     await select(0, "Shadow Realm");
     assert.equal(await p.locator("main .card").count(), 16);
     await p.fill("main input", "Raiken");
