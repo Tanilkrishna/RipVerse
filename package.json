@@ -1,0 +1,30 @@
+{
+  "name": "ripverse",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.js && node payment-test.js",
+    "start": "node server.js",
+    "test:browser": "node browser-test.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/orbitron": "^5.3.1",
+    "express": "^5.3.0",
+    "lucide": "^1.93.0",
+    "stripe": "^23.3.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1",
+    "prettier": "^3.10.3"
+  }
+}

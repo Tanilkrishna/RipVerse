@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RipVerse</string>
+    <string name="title_activity_main">RipVerse</string>
+    <string name="package_name">app.ripverse.collect</string>
+    <string name="custom_url_scheme">app.ripverse.collect</string>
+</resources>
