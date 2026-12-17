@@ -20,8 +20,10 @@ const sets = [
     "Raiken|Akari|Ren|Onyx|Arjun Dev|Ishan Rao|Kabir Ali|Raj Sen|Nico West|Leo Costa|Teo Silva|Kai Park|Ember Drake|Frostwing|Elara|Sol King".split(
       "|",
     );
-const ids = Array.from({ length: 64 }, (_, i) => i),
-  title = (i) => names[i >> 2] + " · " + rar[i % 4],
+let matches = [],
+  version,
+  ids = Array.from({ length: 64 }, (_, i) => i),
+  title = (i) => (i < 64 ? names[i >> 2] : matchLabel(i)) + " · " + rar[i % 4],
   ic = (x) => '<i data-lucide="' + x + '"></i>',
   btn = (label, act, c = "") =>
     `<button class="${c}" onclick="${act}">${label}</button>`,
@@ -46,7 +48,7 @@ async function api(op, data = {}) {
             "Content-Type": "application/json",
             Authorization: localStorage.sid || "",
           },
-          data: { op, ...data },
+          data: { op, version, ...data },
         })
       : await fetch("/api", {
           method: "POST",
@@ -54,11 +56,22 @@ async function api(op, data = {}) {
             "Content-Type": "application/json",
             Authorization: localStorage.sid || "",
           },
-          body: JSON.stringify({ op, ...data }),
+          body: JSON.stringify({ op, version, ...data }),
         });
     const r = native ? res.data : await res.json();
     if (res.status !== 200) throw Error(r.error);
     if (r.session) localStorage.sid = r.session;
+    if (r.catalog) {
+      matches = r.catalog;
+      version = r.version;
+      ids = Array.from({ length: 64 + matches.length * 4 }, (_, i) => i);
+      sets.splice(4);
+      colors.splice(4);
+      if (matches.length) {
+        sets.push("ODI Archives", "Goal Archives");
+        colors.push("#00cda3", "#308eff");
+      }
+    }
     d = r;
     render();
     return true;
@@ -86,7 +99,7 @@ function nav(i) {
   api("load");
 }
 function foil(i) {
-  return `<div class=foil style="--t:${colors[i]};--img:url('/${[0, 4, 9, 12][i]}.webp')"><small>RipVerse</small><div>${sets[i].replace(" ", "<br>")}</div><small>5 cards</small></div>`;
+  return `<div class=foil style="--t:${colors[i]};--img:url('/${[0, 4, 9, 12, 6, 8][i]}.webp')"><small>RipVerse</small><div>${sets[i].replace(" ", "<br>")}</div><small>5 cards</small></div>`;
 }
 function packs() {
   return (
@@ -100,7 +113,33 @@ function packs() {
     "</div>"
   );
 }
+function collection(i) {
+  return i < 64 ? i >> 4 : i < 3720 ? 4 : 5;
+}
+function match(i) {
+  return matches[(i - 64) >> 2];
+}
+function matchLabel(i) {
+  const [day, a, b, x, y, , gender] = match(i);
+  return [
+    a,
+    x + "–" + y,
+    b,
+    day,
+    gender ? (gender === "female" ? "Women" : "Men") : "Football",
+  ].join(" ");
+}
+function credits() {
+  popup(
+    "Score sources",
+    `<p>Contains information from <a href="https://cricsheet.org/">Cricsheet</a> which is made available under the <a href="https://opendatacommons.org/licenses/by/1-0/">Open Data Commons Attribution License 1.0</a>.</p><p>We calculated innings totals from ODI deliveries and selected completed matches through 2024.</p><p>Football scores at 90 minutes come from <a href="https://github.com/openfootball/worldcup.json">OpenFootball</a>, dedicated to the public domain. Extra time and penalties are excluded.</p><p>Original graphics. No affiliation with players, teams or organizers.</p>`,
+  );
+}
 function card(i, detail = true) {
+  if (i >= 64) {
+    const [date, a, b, x, y] = match(i);
+    return `<button class="card score" style="--t:${tints[i % 4]};--h:${((i >> 2) * 137) % 360}" onclick="${detail ? "inspect(" + i + ")" : "this.blur()"}"><small>${rar[i % 4]} ${d.stars.includes(i) ? "♥" : ""}</small><strong>${x}–${y}</strong><div>${a}<br>${b}<br><small>${date.slice(0, 4)} · ×${d.cards[i] || 0}</small></div></button>`;
+  }
   return `<button class=card style="--t:${tints[i % 4]};--img:url('/${i >> 2}.webp')" onclick="${detail ? "inspect(" + i + ")" : "this.blur()"}"><small>${rar[i % 4]} ${d.stars.includes(i) ? "♥" : ""}</small><div>${names[i >> 2]}<br><small>★ ${70 + (i % 4) * 8 + ((i >> 2) % 4)} · ×${d.cards[i] || 0}</small></div></button>`;
 }
 const owned = () => ids.filter((i) => d.cards[i]);
@@ -115,6 +154,11 @@ function render() {
     () =>
       `<div class=hero><span class=tag>Coming soon</span><h1>Arena</h1><p>Build your squad for future card battles.</p>${btn(d.notify ? "Joined waitlist ✓" : "Join waitlist", "api('notify')", "cta")}</div>`,
   ][page]();
+  if (matches.length)
+    $("main").insertAdjacentHTML(
+      "beforeend",
+      `<footer>${d.preview ? "Review preview · " : ""}Scores from Cricsheet (ODC-By 1.0) and OpenFootball ${btn("Sources & licenses", "credits()", "bare")}</footer>`,
+    );
   if (page === 2) {
     $("main input").value = term;
     grid();
@@ -131,7 +175,7 @@ function pack(i) {
   popup(
     sets[i],
     foil(i) +
-      `<p>5 cards • 1 guaranteed Rare or better</p><details><summary>View odds</summary><p>First four slots each have 60% Common, 30% Rare, 8% Epic and 2% Legendary. Final slot has 80% Rare, 16% Epic and 4% Legendary. All four characters are equally likely. Duplicates possible.</p></details>${btn("Open pack · ◉ 500", `rip(${i},'coins')`, "cta gold")}${btn("Open with ◆ 40", `rip(${i},'gems')`)}`,
+      `<p>5 cards • 1 guaranteed Rare or better</p><details><summary>View odds</summary><p>First four slots each have 60% Common, 30% Rare, 8% Epic and 2% Legendary. Final slot has 80% Rare, 16% Epic and 4% Legendary. ${i < 4 ? "All four characters are equally likely." : "Each of the " + (i === 4 ? 914 : 320) + " matches is equally likely. Scores show " + (i === 4 ? "runs in innings order." : "90 minutes only.")} Duplicates possible.</p></details>${btn("Open pack · ◉ 500", `rip(${i},'coins')`, "cta gold")}${btn("Open with ◆ 40", `rip(${i},'gems')`)}`,
   );
 }
 async function rip(i, currency) {
@@ -179,7 +223,7 @@ function summary() {
       d.last.map((i) => card(i)).join("") +
       "</div>" +
       btn("My vault", "nav(2)", "cta") +
-      btn("Another pack", "pack(" + (d.last[0] >> 4) + ")") +
+      btn("Another pack", "pack(" + collection(d.last[0]) + ")") +
       btn("Share pulls", "share()"),
   );
 }
@@ -196,12 +240,12 @@ async function share() {
   }
 }
 function vault() {
-  return `<div class=line><h2>My Vault</h2><span>${owned().length} / 64 collected</span></div><progress max=64 value=${owned().length}></progress><div class="row wrap"><select onchange="group=+this.value;grid()">${["All collections", ...sets].map((s, i) => `<option value=${i - 1} ${group === i - 1 ? "selected" : ""}>${s}</option>`).join("")}</select><select onchange="filter=this.value;grid()">${["Owned", "Duplicates", "Favorites", "Missing", "All", ...rar].map((s) => `<option ${s === filter ? "selected" : ""}>${s}</option>`).join("")}</select><input placeholder="Search cards" oninput="term=this.value;grid()"><span>✦ ${d.dust} dust</span></div><div id=cards></div>`;
+  return `<div class=line><h2>My Vault</h2><span>${owned().length} / ${ids.length} collected</span></div><progress max=${ids.length} value=${owned().length}></progress><div class="row wrap"><select onchange="group=+this.value;grid()">${["All collections", ...sets].map((s, i) => `<option value=${i - 1} ${group === i - 1 ? "selected" : ""}>${s}</option>`).join("")}</select><select onchange="filter=this.value;grid()">${["Owned", "Duplicates", "Favorites", "Missing", "All", ...rar].map((s) => `<option ${s === filter ? "selected" : ""}>${s}</option>`).join("")}</select><input placeholder="Search cards" oninput="term=this.value;grid()"><span>✦ ${d.dust} dust</span></div><div id=cards></div>`;
 }
-function grid() {
+function grid(offset = 0) {
   const hits = ids.filter(
     (i) =>
-      (group < 0 || i >> 4 === group) &&
+      (group < 0 || collection(i) === group) &&
       title(i).toLowerCase().includes(term.toLowerCase()) &&
       (filter === "All" ||
         (filter === "Missing"
@@ -212,8 +256,17 @@ function grid() {
               (filter === "Duplicates" && d.cards[i] > 1) ||
               rar[i % 4] === filter))),
   );
+  if (arguments.length) scrollTo(0, 0);
   $("#cards").innerHTML = hits.length
-    ? "<div class=grid>" + hits.map((i) => card(i)).join("") + "</div>"
+    ? "<div class=grid>" +
+      hits
+        .slice(offset, offset + 72)
+        .map((i) => card(i))
+        .join("") +
+      "</div>" +
+      (hits.length > 72
+        ? `<div class="line section">${offset ? btn("Previous", "grid(" + (offset - 72) + ")") : ""}<span>${offset + 1}–${Math.min(offset + 72, hits.length)} of ${hits.length}</span>${offset + 72 < hits.length ? btn("Next", "grid(" + (offset + 72) + ")") : ""}</div>`
+        : "")
     : "<div class=panel><p>No cards here yet.</p>" +
       btn("Explore packs", "nav(1)", "cta") +
       "</div>";
@@ -221,8 +274,11 @@ function grid() {
 function inspect(i) {
   const action = (s, op) => btn(s, `change('${op}',${i})`);
   popup(
-    sets[i >> 4],
+    sets[collection(i)],
     card(i, false) +
+      (i >= 64
+        ? `<p>${i < 3720 ? "ODI · innings totals · Cricsheet #" + match(i)[5] : "Football · 90 minutes · OpenFootball"}</p>`
+        : "") +
       `<p>#${i + 1} · ${title(i)} · ${d.dust} dust</p>` +
       (d.cards[i]
         ? action(

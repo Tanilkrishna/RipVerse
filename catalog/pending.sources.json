@@ -1,0 +1,29 @@
+{
+  "digest": "742b5cb4fc7938c83cdf91bce4e91eda93f465a1bf8a14e8ad2ba25831dc2331",
+  "sources": {
+    "2006.json": {
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2006/worldcup.json",
+      "sha256": "5fbf1b945c34e5ec796161b9d62cea288a99e9132612bb028c731bf2a88550cc"
+    },
+    "2010.json": {
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2010/worldcup.json",
+      "sha256": "a02429be186ba377d4099c79ee00ec57fe1b1926b7b34fc786c4cc671777efb3"
+    },
+    "2014.json": {
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2014/worldcup.json",
+      "sha256": "a68c6150fca6e37b5e9ff2eba3100ad47241a5c1f6d518a8fabb555260c371a0"
+    },
+    "2018.json": {
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2018/worldcup.json",
+      "sha256": "6af380e875cc52fe12073ab7862fbe8d3e5505ee029cb84d8b5480bf6d603d11"
+    },
+    "2022.json": {
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2022/worldcup.json",
+      "sha256": "f4f0499c30076bc8e3702f400765900797fb22212a32aaa8137e1dfc49449a68"
+    },
+    "odis.zip": {
+      "url": "https://cricsheet.org/downloads/odis_json.zip",
+      "sha256": "79944ea1756b3b664cd9763a2420c998e52d19a6be6de3b810f588a532160e78"
+    }
+  }
+}

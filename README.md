@@ -21,3 +21,17 @@ Four series, each with four original portraits in four rarity treatments. A pack
 Run `npm test` for backend and signed webhook checks. Run `npm run test:browser` with Chromium installed at /usr/bin/chromium or set CHROME to your executable path. Browser tests use temporary accounts in a separate in-memory database on port 34327. No real payments are made.
 
 The browser suite exercises a 375px viewport and a 1280px viewport. Mobile layouts in Chromium do not verify native devices. A real Stripe test checkout, OS share sheet, physical haptics and daily rollover still need separate verification.
+
+## Match archive review
+
+The default server retains the original 64 cards. The optional historical batch adds 914 ODI and 320 football scorecards in four finishes each. They represent match scores, with no athlete portraits, sponsor marks, club badges or franchise art. Original starter characters remain fictional. This batch contains no live feed.
+
+1. Run `npm ci`, then `CATALOG_PREVIEW=1 DB=review.db npm start` to review the included batch. Keep this instance private. It rejects Stripe configuration. The preview DB is tied to the reviewed data digest to protect inventory IDs. Never reuse a review DB for paid transactions.
+2. Inspect Vault → All, filter by ODI Archives or Goal Archives, and check the source records in catalog/pending.json. Each row lists date, first side, second side, two scores, then match ID and gender for cricket or year for football. Cricket totals use innings order, exclude rain-method decisions and penalty adjustments, and end in December 2024. Football scores are regulation time only. Row order determines IDs. The first 914 rows are cricket.
+3. Source URLs and SHA-256 hashes are in catalog/pending.sources.json. The optional `npm run catalog:import` uses Python 3 and curl to download the fixed sources into .imports and rebuild the pending files. Pass a new cache directory after -- to fetch fresh files. Review all changes before committing. A new batch requires a separate review DB. Updating a live catalog requires an explicit ID migration.
+4. Only the server operator with filesystem access can approve. After checking data, source terms and any regional requirements, run `npm run catalog:approve -- REVIEWED_SHA256` with the exact reviewed batch digest. This writes a local immutable catalog/approved.json. Restart without CATALOG_PREVIEW to serve it. To reject, leave the batch pending. There is no HTTP approval route.
+5. Run `npm test` for approval and backend checks and `npm run test:catalog` for archive browser tests. Run tests from a clean unapproved checkout.
+
+Contains information from [Cricsheet](https://cricsheet.org/) which is made available under the [ODC Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). Match data is licensed for use under the Open Data Commons Attribution License. The full license text is included in [public/cricsheet-license.txt](public/cricsheet-license.txt). See [Cricsheet licensing](https://cricsheet.org/licensing/). Totals were derived from deliveries and reformatted.
+
+[OpenFootball worldcup.json](https://github.com/openfootball/worldcup.json) dedicates its data to the public domain. We extracted dates, national sides and regulation scores from the 2006–2022 editions. No endorsement is implied.

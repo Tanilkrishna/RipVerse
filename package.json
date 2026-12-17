@@ -4,9 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test.js && node payment-test.js",
+    "test": "node test.js && node payment-test.js && node catalog/verify.js",
     "start": "node server.js",
-    "test:browser": "node browser-test.cjs"
+    "test:browser": "node browser-test.cjs",
+    "catalog:import": "python3 catalog/import.py",
+    "catalog:approve": "node catalog/index.js",
+    "test:catalog": "node catalog-test.cjs"
   },
   "keywords": [],
   "author": "",

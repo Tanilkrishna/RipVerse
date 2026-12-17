@@ -27,6 +27,17 @@ const blank = () => ({
   last: [],
   mission: 0,
 });
+const catalog = require("./catalog")();
+if (catalog.preview && process.env.STRIPE_SECRET_KEY)
+  throw Error("Catalog preview requires simulated payments");
+db.exec("CREATE TABLE IF NOT EXISTS catalog_version(version TEXT PRIMARY KEY)");
+const previous = q("SELECT version FROM catalog_version").get();
+if (previous && previous.version !== catalog.version)
+  throw Error(
+    "Catalog changed. Migrate saved IDs or select a separate database.",
+  );
+if (catalog.rows.length)
+  q("INSERT OR IGNORE INTO catalog_version VALUES(?)").run(catalog.version);
 const limits = new Map();
 require("./payments")(app, db);
 app.use(require("express").json({ limit: "4kb" }));
@@ -78,7 +89,7 @@ app.post("/api", (req, res) => {
       n = name;
     } else {
       check(row, "Session expired. Reload to sign in.");
-      const valid = (x) => Number.isInteger(x) && x >= 0 && x < 64;
+      const valid = (x) => Number.isInteger(x) && x >= 0 && x < catalog.count;
       const free = (data, i) => data.cards[i] > 0 && !data.locked.includes(i);
       const add = (data, i) => (data.cards[i] = (data.cards[i] || 0) + 1);
       switch (op) {
@@ -101,7 +112,7 @@ app.post("/api", (req, res) => {
           check(
             Number.isInteger(id) &&
               id >= 0 &&
-              id < 4 &&
+              id < catalog.pools.length &&
               ["coins", "gems"].includes(currency),
           );
           check(key === d.packs, "Pack already opened. Refresh to sync.");
@@ -125,7 +136,8 @@ app.post("/api", (req, res) => {
                       : roll < 98
                         ? 2
                         : 3;
-            const card = id * 16 + randomInt(4) * 4 + tier;
+            const [start, size] = catalog.pools[id];
+            const card = start + randomInt(size) * 4 + tier;
             add(d, card);
             return card;
           });
@@ -229,6 +241,9 @@ app.post("/api", (req, res) => {
       peer,
       offers,
       today,
+      catalog: req.body.version === catalog.version ? undefined : catalog.rows,
+      version: catalog.version,
+      preview: catalog.preview,
       stripe: !!process.env.STRIPE_SECRET_KEY,
     });
   } catch (e) {

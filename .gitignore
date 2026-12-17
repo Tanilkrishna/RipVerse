@@ -7,3 +7,6 @@ node_modules/
 *.keystore
 *.pem
 .DS_Store
+
+.imports/
+catalog/approved.json
